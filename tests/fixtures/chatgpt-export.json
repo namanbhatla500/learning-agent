@@ -1,0 +1,22 @@
+[
+  {
+    "id": "chat-sample-001",
+    "title": "A small learning conversation",
+    "create_time": 1700000000,
+    "update_time": 1700000060,
+    "current_node": "assistant-final",
+    "mapping": {
+      "root": { "id": "root", "parent": null, "children": ["user-1"], "message": null },
+      "user-1": { "id": "user-1", "parent": "root", "children": ["assistant-old", "assistant-final"], "message": { "id": "msg-user", "author": { "role": "user" }, "create_time": 1700000001, "content": { "content_type": "text", "parts": ["Explain spaced repetition."] }, "metadata": {} } },
+      "assistant-old": { "id": "assistant-old", "parent": "user-1", "children": [], "message": { "id": "msg-old", "author": { "role": "assistant" }, "create_time": 1700000002, "content": { "content_type": "text", "parts": ["An earlier draft."] } } },
+      "assistant-final": { "id": "assistant-final", "parent": "user-1", "children": [], "message": { "id": "msg-final", "author": { "role": "assistant" }, "create_time": 1700000003, "content": { "content_type": "text", "parts": ["Review information at increasing intervals."] } } }
+    }
+  },
+  {
+    "id": "chat-sample-002",
+    "title": "Unsupported content example",
+    "mapping": {
+      "image-node": { "id": "image-node", "parent": null, "children": [], "message": { "id": "msg-image", "author": { "role": "user" }, "content": { "content_type": "multimodal_text", "parts": ["What is in this picture?", { "asset_pointer": "file-sample" }] } } }
+    }
+  }
+]

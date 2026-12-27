@@ -5,7 +5,8 @@ export const NoteSchema = z.object({
   title: z.string().min(1),
   topic: z.string().min(1),
   content: z.string(),
-  sourceConversationIds: z.array(z.string().min(1)),
+  /** Internal Learning Agent IDs keep references unambiguous across providers. */
+  conversationIds: z.array(z.string().min(1)),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
   tags: z.array(z.string()),

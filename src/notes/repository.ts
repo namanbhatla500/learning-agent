@@ -26,7 +26,15 @@ export class MarkdownNoteRepository implements NoteRepository {
     try { files = await readdir(this.directory); }
     catch (error) { if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return []; throw error; }
     const notes: Note[] = [];
-    for (const file of files.filter((name) => name.endsWith(".md")).sort()) notes.push(this.decode(await readFile(join(this.directory, file), "utf8")));
+    for (const file of files.filter((name) => name.endsWith(".md")).sort()) {
+      const markdown = await readFile(join(this.directory, file), "utf8");
+      try {
+        notes.push(this.decode(markdown));
+      } catch {
+        // This directory may also contain documentation or unrelated Markdown.
+        // A list operation includes only files that validate as notes.
+      }
+    }
     return notes;
   }
   private decode(markdown: string): Note {

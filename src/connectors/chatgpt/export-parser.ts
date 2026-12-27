@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ConversationInput } from "../../conversations/model.js";
+import type { Conversation, ConversationInput } from "../../conversations/model.js";
 import type { ConversationSource, ParseResult } from "../types.js";
 
 const ChatNodeSchema = z.object({
@@ -45,7 +45,11 @@ function extractText(content: unknown): { text: string; unsupported: boolean } {
   return { text: texts.join("\n"), unsupported };
 }
 
-function chooseMessageNodes(mapping: Record<string, z.infer<typeof ChatNodeSchema>>, currentNode?: string): string[] {
+type MessageNodeSelection =
+  | { messageIds: string[]; activeBranchSelected: true }
+  | { messageIds: string[]; activeBranchSelected: false; reason: "missing_current_node" | "invalid_current_node" };
+
+function chooseMessageNodes(mapping: Record<string, z.infer<typeof ChatNodeSchema>>, currentNode?: string): MessageNodeSelection {
   // Prefer the active branch, walking parents back to root. If it is absent or
   // malformed, traverse the graph in stable insertion order and retain all nodes.
   if (currentNode && mapping[currentNode]) {
@@ -57,13 +61,29 @@ function chooseMessageNodes(mapping: Record<string, z.infer<typeof ChatNodeSchem
       if (mapping[nodeId]?.message) path.push(nodeId);
       nodeId = mapping[nodeId]?.parent ?? undefined;
     }
-    return path.reverse();
+    return { messageIds: path.reverse(), activeBranchSelected: true };
   }
-  return Object.keys(mapping).filter((id) => Boolean(mapping[id]?.message));
+  return {
+    messageIds: Object.keys(mapping).filter((id) => Boolean(mapping[id]?.message)),
+    activeBranchSelected: false,
+    reason: currentNode ? "invalid_current_node" : "missing_current_node",
+  };
 }
 
 export class ChatGPTExportParser implements ConversationSource {
   readonly id = "chatgpt" as const;
+
+  resolveSourceUpdatedAt(conversation: Conversation): string | undefined {
+    if (conversation.sourceUpdatedAt) return conversation.sourceUpdatedAt;
+    if (conversation.source !== this.id) return undefined;
+    const metadataTime = conversation.sourceMetadata.updateTime;
+    if (typeof metadataTime === "number") return timestamp(metadataTime);
+    const original = conversation.originalSourceData;
+    if (original && typeof original === "object" && "update_time" in original && typeof original.update_time === "number") {
+      return timestamp(original.update_time);
+    }
+    return undefined;
+  }
 
   parse(input: unknown): ParseResult {
     const diagnostics: ParseResult["diagnostics"] = [];
@@ -86,7 +106,19 @@ export class ChatGPTExportParser implements ConversationSource {
         return;
       }
       const mapping = record.mapping ?? {};
-      const messageIds = chooseMessageNodes(mapping, record.current_node);
+      const sourceUpdatedAt = timestamp(record.update_time);
+      const selection = chooseMessageNodes(mapping, record.current_node);
+      const messageIds = selection.messageIds;
+      if (!selection.activeBranchSelected && messageIds.length > 0) {
+        const detail = selection.reason === "missing_current_node"
+          ? "current_node is missing"
+          : `current_node \"${record.current_node}\" does not exist in mapping`;
+        diagnostics.push({
+          severity: "warning",
+          sourceConversationId: sourceId,
+          message: `Could not determine the active branch because ${detail}; selected all message nodes in mapping order.`,
+        });
+      }
       if (messageIds.length === 0) diagnostics.push({ severity: "warning", sourceConversationId: sourceId, message: "No message nodes could be selected; mapping may be absent or empty." });
       const messages: ConversationInput["messages"] = [];
       for (const nodeId of messageIds) {
@@ -102,12 +134,13 @@ export class ChatGPTExportParser implements ConversationSource {
           role,
           content: extracted.text,
           ...(timestamp(message.create_time) ? { timestamp: timestamp(message.create_time) } : {}),
-          sourceMetadata: { nodeId, parentNodeId: node?.parent ?? null, authorName: message.author?.name ?? null, content: message.content ?? null, metadata: message.metadata ?? {} },
+          sourceMetadata: { nodeId, parentNodeId: node?.parent ?? null, authorName: message.author?.name ?? null, metadata: message.metadata ?? {} },
         });
       }
       conversations.push({
         source: "chatgpt",
         sourceConversationId: sourceId,
+        ...(sourceUpdatedAt ? { sourceUpdatedAt } : {}),
         title: record.title ?? "Untitled conversation",
         messages,
         sourceMetadata: { createTime: record.create_time ?? null, updateTime: record.update_time ?? null, currentNode: record.current_node ?? null, mappingNodeCount: Object.keys(mapping).length },

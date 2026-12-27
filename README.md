@@ -4,7 +4,7 @@ Learning Agent is an independent application foundation for receiving conversati
 
 The project is intentionally separate from The Creator. Integrations use source contracts and a provider-neutral conversation model; ingestion and storage do not depend on a source implementation.
 
-## Milestone 1 status
+## Implemented foundation
 
 Implemented:
 
@@ -14,6 +14,7 @@ Implemented:
 - The Creator snapshot/event contract and independently testable adapter; no Creator API is assumed or implemented.
 - Ingestion service with source registration, per-item errors, and duplicate detection by source and original conversation ID.
 - Local JSON conversation storage and a Markdown note repository foundation.
+- Strictly validated, versioned Markdown notes using the `learning-agent-note` format marker and schema version 1.
 - Vitest coverage with synthetic, non-personal fixtures.
 
 Not implemented yet: live ChatGPT capture, export ZIP handling, attachment extraction, Creator transport, AI note generation, an agent loop, MCP, or background processing.
@@ -59,5 +60,6 @@ Conversation persistence is configured with an injected local directory. It stor
 - [Product requirements](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Conversation model](docs/CONVERSATION-MODEL.md)
+- [Note format](docs/NOTE-FORMAT.md)
 - [Source integration](docs/SOURCE-INTEGRATION.md)
 - [Roadmap](docs/ROADMAP.md)

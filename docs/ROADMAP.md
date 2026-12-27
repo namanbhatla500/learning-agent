@@ -4,9 +4,9 @@
 
 Strict TypeScript, provider-neutral conversation model, ChatGPT export connector, Creator contract, ingestion service, local JSON conversation store, Note model and Markdown repository, and baseline tests.
 
-## Milestone 2 — operational import and contract hardening
+## Milestone 2 — note format versioning and contract hardening
 
-Add a small CLI for selecting extracted export files and a configured data directory; validate against user-provided, privacy-reviewed export fixtures; define versioning and migration behavior for stored records; harden concurrent writes and diagnostics.
+Establish the strict versioned Markdown note contract; validate export handling against user-provided, privacy-reviewed fixtures; add a small CLI for selecting extracted export files and a configured data directory; harden concurrent writes and diagnostics.
 
 ## Milestone 3 — Creator transport
 

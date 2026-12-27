@@ -6,6 +6,8 @@ Each message has an ID, role, normalized text content, optional timestamp, and p
 
 Notes refer to conversations using Learning Agent internal IDs in `conversationIds`. This avoids collisions between providers that use the same original source ID.
 
+Persisted notes include `format: "learning-agent-note"` and `schemaVersion: 1` in their Markdown metadata. Notes reference conversations by Learning Agent internal IDs. See [NOTE-FORMAT.md](NOTE-FORMAT.md) for the note metadata contract and listing diagnostics.
+
 Conversation IDs are generated at first ingestion and retained across updates. `importedAt` records the original import time; `ingestedAt` records the latest successful ingestion. Duplicate identity is `(source, sourceConversationId)`.
 
 Snapshot comparison ignores internal ID, `importedAt`, `ingestedAt`, and `sourceUpdatedAt`; it compares source identity, title, normalized messages, source metadata, and complete original source data using structural deep equality (object key order does not matter, array order does). For older ChatGPT records, the redundant per-message `sourceMetadata.content` copy is ignored because the same source content remains in `originalSourceData`. A newer source timestamp updates the stored snapshot even when the compared content is otherwise equal. An older timestamp returns `outdated`. Equal timestamps return `unchanged` for equal content and `conflicted` for different content. If either timestamp is missing, identical content is `unchanged`; changed content is `conflicted` and is not written. Processing timestamps never determine source freshness. The ChatGPT connector can resolve `update_time` from legacy stored source metadata or original source data when the normalized field is absent.

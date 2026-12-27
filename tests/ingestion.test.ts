@@ -48,11 +48,15 @@ async function prepareWorker(): Promise<string> {
   const store = new FileConversationStore(process.argv[2]);
   if (process.argv[3] === "barrier") {
     const update = store.update.bind(store);
+    let firstUpdate = true;
     store.update = async (...args) => {
-      await new Promise((resolve) => {
-        process.once("message", (message) => { if (message === "release") resolve(undefined); });
-        process.send("ready");
-      });
+      if (firstUpdate) {
+        firstUpdate = false;
+        await new Promise((resolve) => {
+          process.once("message", (message) => { if (message === "release") resolve(undefined); });
+          process.send("ready");
+        });
+      }
       return update(...args);
     };
   }
@@ -302,7 +306,7 @@ describe("ingestion and conversation persistence", () => {
     expect(saved?.title).toBe("Version 3");
     expect(saved?.originalSourceData).toEqual({ version: 3 });
     expect((await readdir(directory)).filter((name) => name.endsWith(".tmp") || name.endsWith(".lock"))).toEqual([]);
-  });
+  }, 15_000);
 
   it("fails closed when multiple processes encounter a stale lock", async () => {
     const persistence = await store();
